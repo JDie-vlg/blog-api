@@ -17,19 +17,13 @@ import (
 )
 
 func main() {
-	// Загружаем конфигурацию из .env файла
+
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found, using environment variables")
 	}
 
-	// TODO: Загрузить конфигурацию из переменных окружения
 	cfg := loadConfig()
 
-	// TODO: Подключиться к базе данных
-	//- Создать database.Config из параметров конфигурации
-	//- Вызвать database.NewPostgresDB
-	//- Обработать ошибки подключения
-	//- Не забыть defer db.Close()
 	DBConfig := database.Config{
 		Host:     cfg.DBHost,
 		Port:     cfg.DBPort,
@@ -50,22 +44,13 @@ func main() {
 		}
 	}()
 
-	// TODO: Выполнить миграции базы данных
-	// - Вызвать database.Migrate(db)
 	errMigration := database.Migrate(dbPostgres)
 	if errMigration != nil {
 		log.Printf("Error migrating database: %v", errMigration)
 	}
 
-	// TODO: Инициализировать JWT менеджер
-	// - Создать jwtManager через auth.NewJWTManager
 	jwtManager := auth.NewJWTManager(cfg.JWTSecret, cfg.JWTExpiryHours)
 
-	// TODO: Создать слои приложения
-	// 1. Репозитории (передать db)
-	// 2. Сервисы (передать репозитории и jwtManager)
-	// 3. Хендлеры (передать сервисы)
-	// 4. Middleware (передать необходимые зависимости)
 	userRepo := repository.NewUserRepo(dbPostgres)
 	postRepo := repository.NewPostRepo(dbPostgres)
 	commentRepo := repository.NewCommentRepo(dbPostgres)
@@ -78,33 +63,16 @@ func main() {
 	postHandler := handler.NewPostHandler(postService)
 	commentHandler := handler.NewCommentHandler(commentService)
 
-	// Настраиваем маршруты
 	router := chi.NewRouter()
 
-	// TODO: Настроить middleware
-	// - Добавить глобальные middleware (logging, recovery, CORS)
 	logger := log.New(os.Stdout, "[API] ", log.LstdFlags|log.Lmicroseconds)
 	loggingMiddleware := middleware.NewLoggingMiddleware(logger)
 
-	router.Use(loggingMiddleware.Logger)
-	router.Use(loggingMiddleware.Recovery)
-	router.Use(loggingMiddleware.CORS)
+	router.Use(middleware.ToMiddleware(loggingMiddleware.Logger))
+	router.Use(middleware.ToMiddleware(loggingMiddleware.Recovery))
+	router.Use(middleware.ToMiddleware(loggingMiddleware.CORS))
 
 	authMiddleware := middleware.NewAuthMiddleware(jwtManager)
-
-	// TODO: Настроить маршруты
-	// Публичные эндпоинты:
-	// - POST /api/register
-	// - POST /api/login
-	// - GET /api/posts
-	// - GET /api/posts/{id}
-	// - GET /api/posts/{id}/comments
-	//
-	// Защищенные эндпоинты (требуют JWT):
-	// - POST /api/posts
-	// - PUT /api/posts/{id}
-	// - DELETE /api/posts/{id}
-	// - POST /api/posts/{id}/comments
 
 	router.Route("/api", func(r chi.Router) {
 		r.Post("/login", userHandler.Login)
@@ -116,7 +84,7 @@ func main() {
 			r.Get("/{id}/comments", commentHandler.GetByPost)
 
 			r.Group(func(r chi.Router) {
-				r.Use(authMiddleware.RequireAuth)
+				r.Use(middleware.ToMiddleware(authMiddleware.RequireAuth))
 
 				r.Post("/", postHandler.Create)
 				r.Put("/{id}", postHandler.Update)
@@ -136,18 +104,12 @@ func main() {
 		w.Write([]byte(`{"status":"ok","service":"blog-api"}`))
 	})
 
-	// TODO: Запустить HTTP сервер
-	// - Сформировать адрес из конфигурации
-	// - Вывести информацию о запуске
-	// - Запустить сервер и обработать ошибки
-
 	port := strconv.Itoa(cfg.ServerPort)
 	log.Printf("Listening on port %s", port)
 	log.Fatal(http.ListenAndServe(":"+port, router))
 
 }
 
-// Config представляет конфигурацию приложения
 type Config struct {
 	// Server
 	ServerHost string
@@ -169,11 +131,8 @@ type Config struct {
 	CacheTTLMinutes int
 }
 
-// loadConfig загружает конфигурацию из переменных окружения
 func loadConfig() *Config {
-	// TODO: Реализовать загрузку всех параметров конфигурации
-	// Использовать вспомогательные функции getEnv и getEnvAsInt
-	// Установить разумные значения по умолчанию
+
 	return &Config{
 		ServerHost:      getEnv("SERVER_HOST", "0.0.0.0"),
 		ServerPort:      getEnvAsInt("SERVER_PORT", 8080),
@@ -189,7 +148,6 @@ func loadConfig() *Config {
 	}
 }
 
-// getEnv получает значение переменной окружения или возвращает значение по умолчанию
 func getEnv(key, defaultValue string) string {
 	if value := os.Getenv(key); value != "" {
 		return value
@@ -197,7 +155,6 @@ func getEnv(key, defaultValue string) string {
 	return defaultValue
 }
 
-// getEnvAsInt получает значение переменной окружения как int или возвращает значение по умолчанию
 func getEnvAsInt(key string, defaultValue int) int {
 	valueStr := os.Getenv(key)
 	if value, err := strconv.Atoi(valueStr); err == nil {

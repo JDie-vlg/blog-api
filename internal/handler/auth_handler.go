@@ -19,16 +19,8 @@ func NewAuthHandler(userService *service.UserService) *AuthHandler {
 	}
 }
 
-// Register обрабатывает запрос на регистрацию нового пользователя
-// POST /api/register
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать обработку регистрации
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть POST)
-	// 2. Декодировать JSON тело в UserCreateRequest
-	// 3. Вызвать userService.Register
-	// 4. Обработать ошибки (ErrUserAlreadyExists -> 409 Conflict)
-	// 5. Вернуть JSON ответ с токеном (201 Created)
+
 	if r.Method != http.MethodPost {
 		writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -36,7 +28,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var UserCreateRequest model.UserCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&UserCreateRequest); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
@@ -44,10 +36,10 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if errTokenResponse != nil {
 		switch errTokenResponse {
 		case service.ErrUserAlreadyExists:
-			writeError(w, "User already exists", http.StatusConflict)
+			HandleServiceError(w, errTokenResponse)
 			return
 		default:
-			writeError(w, errTokenResponse.Error(), http.StatusInternalServerError)
+			HandleServiceError(w, errTokenResponse)
 			return
 		}
 	}
@@ -57,16 +49,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(tokenResponse)
 }
 
-// Login обрабатывает запрос на вход пользователя
-// POST /api/login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать обработку входа
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть POST)
-	// 2. Декодировать JSON тело в UserLoginRequest
-	// 3. Вызвать userService.Login
-	// 4. Обработать ошибки (ErrInvalidCredentials -> 401 Unauthorized)
-	// 5. Вернуть JSON ответ с токеном (200 OK)
 
 	if r.Method != http.MethodPost {
 		writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -75,7 +58,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	var UserLoginRequest model.UserLoginRequest
 	if err := json.NewDecoder(r.Body).Decode(&UserLoginRequest); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
@@ -84,13 +67,13 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if errTokenResponse != nil {
 		switch errTokenResponse {
 		case service.ErrUserNotFound:
-			writeError(w, "User not found", http.StatusNotFound)
+			HandleServiceError(w, errTokenResponse)
 			return
 		case service.ErrInvalidCredentials:
-			writeError(w, errTokenResponse.Error(), http.StatusUnauthorized)
+			HandleServiceError(w, errTokenResponse)
 			return
 		default:
-			writeError(w, "Internal server error", http.StatusInternalServerError)
+			HandleServiceError(w, errTokenResponse)
 			return
 		}
 	}
@@ -100,11 +83,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(tokenResponse)
 }
 
-// GetProfile возвращает профиль текущего пользователя (опционально)
-// Этот метод не используется в эталонной реализации
 func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
-	// TODO: Опционально - реализовать получение профиля
-	// Этот эндпоинт не обязателен для базовой реализации
 
 	if r.Method != http.MethodGet {
 		writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -112,17 +91,17 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 
 	id, ok := getUserIDFromContext(r.Context())
 	if !ok {
-		writeError(w, "User not found in context", http.StatusNotFound)
+		HandleServiceError(w, service.ErrUserNotFound)
 	}
 
 	user, errUser := h.userService.GetByID(r.Context(), id)
 	if errUser != nil {
 		switch errUser {
 		case service.ErrUserNotFound:
-			writeError(w, "User not found", http.StatusNotFound)
+			HandleServiceError(w, errUser)
 			return
 		default:
-			writeError(w, "Internal server error", http.StatusInternalServerError)
+			HandleServiceError(w, errUser)
 		}
 	}
 
@@ -133,10 +112,7 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(userResponse)
 }
 
-// writeError отправляет JSON ответ с ошибкой
 func writeError(w http.ResponseWriter, message string, statusCode int) {
-	// TODO: Реализовать отправку ошибки в формате JSON
-	// Создать структуру ErrorResponse и отправить как JSON
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 	ErrorResponse := map[string]string{"error": message}
@@ -152,10 +128,7 @@ func respondWithJSON(w http.ResponseWriter, code int, data interface{}) {
 	w.Write(response)
 }
 
-// getUserIDFromContext извлекает ID пользователя из контекста
 func getUserIDFromContext(ctx context.Context) (int, bool) {
-	// TODO: Извлечь userID из контекста
-	// Ключ устанавливается в auth middleware
 	userID, ok := middleware.GetUserIDFromContext(ctx)
 	if !ok {
 		return 0, false

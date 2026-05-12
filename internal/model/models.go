@@ -4,7 +4,6 @@ import (
 	"time"
 )
 
-// User представляет модель пользователя в системе
 type User struct {
 	ID        int       `json:"id" db:"id"`
 	Username  string    `json:"username" db:"username"`
@@ -14,7 +13,6 @@ type User struct {
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
-// Post представляет модель поста в блоге
 type Post struct {
 	ID        int       `json:"id" db:"id"`
 	Title     string    `json:"title" db:"title"`
@@ -24,7 +22,6 @@ type Post struct {
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
-// Comment представляет модель комментария к посту
 type Comment struct {
 	ID        int       `json:"id" db:"id"`
 	Content   string    `json:"content" db:"content"`
@@ -34,32 +31,27 @@ type Comment struct {
 	UpdatedAt time.Time `json:"updated_at" db:"updated_at"`
 }
 
-// UserCreateRequest представляет запрос на создание пользователя
 type UserCreateRequest struct {
 	Username string `json:"username" validate:"required,min=3,max=50"`
 	Email    string `json:"email" validate:"required,email"`
 	Password string `json:"password" validate:"required,min=6"`
 }
 
-// UserLoginRequest представляет запрос на вход пользователя
 type UserLoginRequest struct {
 	Email    string `json:"email" validate:"required,email"`
 	Password string `json:"password" validate:"required"`
 }
 
-// PostCreateRequest представляет запрос на создание поста
 type PostCreateRequest struct {
 	Title   string `json:"title" validate:"required,min=1,max=200"`
 	Content string `json:"content" validate:"required,min=1"`
 }
 
-// PostUpdateRequest представляет запрос на обновление поста
 type PostUpdateRequest struct {
 	Title   string `json:"title" validate:"required,min=1,max=200"`
 	Content string `json:"content" validate:"required,min=1"`
 }
 
-// CommentCreateRequest представляет запрос на создание комментария
 type CommentCreateRequest struct {
 	Content string `json:"content" validate:"required,min=1,max=1000"`
 }
@@ -68,10 +60,6 @@ type CommentUpdateRequest struct {
 	Content string `json:"content" validate:"required,min=1,max=1000"`
 }
 
-// TODO: Добавить следующие структуры и методы:
-
-// UserResponse - структура для ответа с данными пользователя (без пароля)
-// Поля: ID, Username, Email, CreatedAt
 type UserResponse struct {
 	ID        int       `json:"id" db:"id"`
 	Username  string    `json:"username" db:"username"`
@@ -79,16 +67,12 @@ type UserResponse struct {
 	CreatedAt time.Time `json:"created_at" db:"created_at"`
 }
 
-// TokenResponse - структура для ответа с JWT токеном
-// Поля: Token (string), ExpiresAt (time.Time), User (UserResponse)
 type TokenResponse struct {
 	Token    string        `json:"token" db:"token"`
 	ExpireAt time.Time     `json:"expire_at" db:"expire_at"`
 	User     *UserResponse `json:"user" db:"user"`
 }
 
-// PostResponse - структура для ответа с данными поста
-// Поля: ID, Title, Content, Author (UserResponse), CreatedAt, UpdatedAt
 type PostResponse struct {
 	ID        int           `json:"id" db:"id"`
 	Title     string        `json:"title" db:"title"`
@@ -98,8 +82,6 @@ type PostResponse struct {
 	UpdatedAt time.Time     `json:"updated_at" db:"updated_at"`
 }
 
-// CommentResponse - структура для ответа с данными комментария
-// Поля: ID, Content, PostID, Author (UserResponse), CreatedAt, UpdatedAt
 type CommentResponse struct {
 	ID        int           `json:"id" db:"id"`
 	Content   string        `json:"content" db:"content"`
@@ -109,9 +91,6 @@ type CommentResponse struct {
 	UpdatedAt time.Time     `json:"updated_at" db:"updated_at"`
 }
 
-// TODO: Реализовать методы для моделей:
-
-// User.ToResponse() UserResponse - преобразует User в UserResponse
 func (u *User) ToResponse() *UserResponse {
 	return &UserResponse{
 		ID:        u.ID,
@@ -121,25 +100,18 @@ func (u *User) ToResponse() *UserResponse {
 	}
 }
 
-// Post.CanBeEditedBy(userID int) bool - проверяет, может ли пользователь редактировать пост
 func (p *Post) CanBeEditedBy(userID int) bool {
 	return userID == p.AuthorID
 }
 
-// Post.CanBeDeletedBy(userID int) bool - проверяет, может ли пользователь удалить пост
 func (p *Post) CanBeDeletedBy(userID int) bool {
 	return userID == p.AuthorID
 }
 
-// Comment.CanBeEditedBy(userID int) bool - проверяет, может ли пользователь редактировать комментарий
 func (c *Comment) CanBeEditedBy(userID int) bool {
 	return userID == c.AuthorID
 }
 
-// Comment.CanBeDeletedBy(userID int) bool - проверяет, может ли пользователь удалить комментарий
 func (c *Comment) CanBeDeletedBy(userID int) bool {
 	return userID == c.AuthorID
 }
-
-// HINT: Пользователь может редактировать/удалять только свои посты и комментарии
-// (сравните AuthorID с переданным userID)

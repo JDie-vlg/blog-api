@@ -18,15 +18,8 @@ type Config struct {
 	SSLMode  string
 }
 
-// NewPostgresDB создает новое подключение к PostgreSQL
 func NewPostgresDB(cfg Config) (*sql.DB, error) {
-	// TODO: Реализовать подключение к PostgreSQL
-	// Шаги:
-	// 1. Сформировать строку подключения (DSN) из параметров конфигурации
-	// 2. Открыть соединение с БД используя sql.Open("postgres", dsn)
-	// 3. Проверить соединение методом Ping()
-	// 4. Настроить пул соединений (SetMaxOpenConns, SetMaxIdleConns)
-	// 5. Вернуть подключение или ошибку
+
 	dsn := GetDSN(cfg)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
@@ -42,23 +35,11 @@ func NewPostgresDB(cfg Config) (*sql.DB, error) {
 	return db, nil
 }
 
-// Migrate выполняет миграции базы данных
 func Migrate(db *sql.DB) error {
-	// TODO: Реализовать применение миграций
-	// Шаги:
-	// 1. Создать таблицу users если не существует
-	// 2. Создать таблицу posts если не существует
-	// 3. Создать таблицу comments если не существует
-	// 4. Создать необходимые индексы
-	// 5. Вернуть ошибку если что-то пошло не так
-	//
-	// Структура таблиц:
-	// - users: id, username, email, password_hash, created_at, updated_at
-	// - posts: id, title, content, author_id, created_at, updated_at
-	// - comments: id, content, post_id, author_id, created_at, updated_at
+
 	usersTableQuery := `CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
-    username VARCHAR(30) UNIQUE NOT NULL,
+    username VARCHAR(50) UNIQUE NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -93,36 +74,99 @@ func Migrate(db *sql.DB) error {
 	}
 
 	queries := []string{
-		// TODO: Добавить SQL запросы для создания таблиц
 		`CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);`,
 		`CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);`,
 
 		`CREATE INDEX IF NOT EXISTS idx_post_author ON posts(author_id);`,
-		`CREATE INDEX IF NOT EXISTS idx_post_create_at ON posts(created_at);`,
+		`CREATE INDEX IF NOT EXISTS idx_post_create_at ON posts(created_at DESC);`,
 		`CREATE INDEX IF NOT EXISTS idx_comments_post ON posts(id);`,
-
-		// Пример:
-		// `CREATE TABLE IF NOT EXISTS users (...)`,
-		// `CREATE TABLE IF NOT EXISTS posts (...)`,
-		// `CREATE TABLE IF NOT EXISTS comments (...)`,
-		// `CREATE INDEX IF NOT EXISTS ...`,
+		`CREATE INDEX IF NOT EXISTS idx_comments_post_id ON comments(post_id);`,
 	}
 
 	for _, query := range queries {
 		if _, err := db.Exec(query); err != nil {
-			return fmt.Errorf("error creating table: %v", err)
+			return fmt.Errorf("error creating table index: %v", err)
 		}
 	}
 
-	// TODO: Выполнить каждый запрос в транзакции
+	//queriesFK := []string{
+	//	`ALTER TABLE posts
+	//	ADD CONSTRAINT fk_post_author
+	//	FOREIGN KEY (author_id)
+	//	REFERENCES users(id)
+	//	ON DELETE CASCADE;`,
+	//	`ALTER TABLE comments
+	//	ADD CONSTRAINT fk_comment_post
+	//	FOREIGN KEY (post_id)
+	//	REFERENCES posts(id)
+	//	ON DELETE CASCADE;`,
+	//	`ALTER TABLE comments
+	//	ADD CONSTRAINT fk_comment_author
+	//	FOREIGN KEY (author_id)
+	//	REFERENCES users(id)
+	//	ON DELETE CASCADE;`,
+	//}
+
+	queriesFK := []string{
+		`DO $$
+		BEGIN
+			IF NOT EXISTS (
+				SELECT 1
+				FROM information_schema.table_constraints
+				WHERE constraint_name = 'fk_post_author'
+				AND table_name = 'posts'
+			) THEN 
+					ALTER TABLE posts
+					ADD CONSTRAINT fk_post_author
+					FOREIGN KEY (author_id)
+					REFERENCES users(id)
+					ON DELETE CASCADE;
+			END IF;
+		END $$;`,
+		`DO $$
+		BEGIN
+			IF NOT EXISTS (
+				SELECT 1
+				FROM information_schema.table_constraints
+				WHERE constraint_name = 'fk_comment_post'
+				AND table_name = 'comments'
+			) THEN
+					ALTER TABLE comments
+					ADD CONSTRAINT fk_comment_post
+					FOREIGN KEY (post_id)
+					REFERENCES posts(id)
+					ON DELETE CASCADE;
+			END IF;
+		END $$;`,
+		`
+		DO $$
+		BEGIN
+			IF NOT EXISTS (
+				SELECT 1
+				FROM information_schema.table_constraints
+				WHERE constraint_name = 'fk_post_author'
+				AND table_name = 'posts'
+			) THEN
+					ALTER TABLE posts
+					ADD CONSTRAINT fk_post_author
+					FOREIGN KEY (author_id)
+					REFERENCES users(id)
+					ON DELETE CASCADE;
+			END IF;
+		END $$;`,
+	}
+
+	for _, query := range queriesFK {
+		if _, err := db.Exec(query); err != nil {
+			return fmt.Errorf("error creating table fk: %v", err)
+		}
+	}
 
 	return nil
 }
 
-// CheckConnection проверяет соединение с базой данных
 func CheckConnection(db *sql.DB) error {
-	// TODO: Реализовать проверку соединения
-	// Использовать db.Ping() для проверки
+
 	pingErr := db.Ping()
 	if pingErr != nil {
 		return fmt.Errorf("Error pinging database: %v", pingErr)
@@ -131,17 +175,13 @@ func CheckConnection(db *sql.DB) error {
 	return nil
 }
 
-// GetDSN формирует строку подключения к PostgreSQL
 func GetDSN(cfg Config) string {
-	// TODO: Сформировать DSN строку
-	// Формат: "host=%s port=%d user=%s password=%s dbname=%s sslmode=%s"
 
 	return fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=%s", cfg.Host, cfg.Port, cfg.User, cfg.Password, cfg.DBName, cfg.SSLMode)
 }
 
-// Close закрывает соединение с базой данных
 func Close(db *sql.DB) error {
-	// TODO: Корректно закрыть соединение
+
 	if db == nil {
 		return nil
 	}
@@ -155,10 +195,8 @@ func Close(db *sql.DB) error {
 	return nil
 }
 
-// TestConnection выполняет тестовый запрос к БД (опциональное задание)
 func TestConnection(db *sql.DB) error {
-	// TODO: Выполнить простой запрос для проверки работы БД
-	// Например: SELECT 1
+
 	var result int
 
 	err := db.QueryRow(`SELECT 1`).Scan(&result)

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"blog-api/internal/logger"
 	"blog-api/internal/model"
 	"blog-api/internal/repository"
 	"context"
@@ -32,14 +33,6 @@ func NewCommentService(
 }
 
 func (s *CommentService) Create(ctx context.Context, userID, postID int, req *model.CommentCreateRequest) (*model.Comment, error) {
-	// TODO: Создать новый комментарий
-	// Шаги:
-	// 1. Валидация данных (content не пустой и <= 1000 символов)
-	// 2. Проверить что пост существует
-	// 3. Создать модель комментария с userID как автором
-	// 4. Сохранить через репозиторий
-	// 5. Опционально: обогатить ответ информацией об авторе
-	// 6. Вернуть созданный комментарий
 
 	errValidate := validateCommentCreateRequest(req)
 	if errValidate != nil {
@@ -60,6 +53,9 @@ func (s *CommentService) Create(ctx context.Context, userID, postID int, req *mo
 		AuthorID: userID,
 	}
 
+	EventLog := logger.NewEventLogger("log.txt")
+	EventLog.LogEvent(comment.Content)
+
 	errCreate := s.commentRepo.Create(ctx, comment)
 	if errCreate != nil {
 		return nil, fmt.Errorf("comment service error: %w", errCreate)
@@ -69,11 +65,6 @@ func (s *CommentService) Create(ctx context.Context, userID, postID int, req *mo
 }
 
 func (s *CommentService) GetByID(ctx context.Context, id int) (*model.Comment, error) {
-	// TODO: Получить комментарий по ID
-	// Шаги:
-	// 1. Получить комментарий через репозиторий
-	// 2. Опционально: добавить информацию об авторе
-	// 3. Вернуть результат или ErrCommentNotFound
 
 	comment, err := s.commentRepo.GetByID(ctx, id)
 	if err != nil {
@@ -84,14 +75,6 @@ func (s *CommentService) GetByID(ctx context.Context, id int) (*model.Comment, e
 }
 
 func (s *CommentService) GetByPost(ctx context.Context, postID int, limit, offset int) ([]*model.Comment, int, error) {
-	// TODO: Получить комментарии к посту с пагинацией
-	// Шаги:
-	// 1. Валидировать параметры пагинации (limit по умолчанию 20, максимум 100)
-	// 2. Опционально: проверить существование поста
-	// 3. Получить комментарии через репозиторий
-	// 4. Получить общее количество для пагинации
-	// 5. Опционально: обогатить данные информацией об авторах
-	// 6. Вернуть комментарии и общее количество
 
 	if limit < 1 || limit > 100 {
 		return nil, 0, fmt.Errorf("limit cannot be less than 1 and greater than 100: %d", limit)
@@ -123,15 +106,6 @@ func (s *CommentService) GetByPost(ctx context.Context, postID int, limit, offse
 }
 
 func (s *CommentService) Update(ctx context.Context, id int, userID int, req *model.CommentUpdateRequest) (*model.Comment, error) {
-	// TODO: Обновить комментарий
-	// Шаги:
-	// 1. Найти существующий комментарий
-	// 2. Проверить что userID является автором (иначе ErrForbidden)
-	// 3. Валидировать новый content
-	// 4. Обновить content и временную метку
-	// 5. Сохранить через репозиторий
-	// 6. Опционально: добавить информацию об авторе
-	// 7. Вернуть обновленный комментарий
 	if err := validateCommentUpdateRequest(req); err != nil {
 		return nil, fmt.Errorf("validate comment update request error: %w", err)
 	}
@@ -163,12 +137,6 @@ func (s *CommentService) Update(ctx context.Context, id int, userID int, req *mo
 }
 
 func (s *CommentService) Delete(ctx context.Context, id int, userID int) error {
-	// TODO: Удалить комментарий
-	// Шаги:
-	// 1. Найти комментарий и проверить существование
-	// 2. Проверить что userID является автором
-	// 3. Удалить через репозиторий
-	// 4. Вернуть соответствующую ошибку при неудаче
 
 	commentExists, errExists := s.commentRepo.Exists(ctx, id)
 	if errExists != nil {
@@ -196,13 +164,6 @@ func (s *CommentService) Delete(ctx context.Context, id int, userID int) error {
 }
 
 func (s *CommentService) GetByAuthor(ctx context.Context, authorID int, limit, offset int) ([]*model.Comment, int, error) {
-	// TODO: Получить комментарии конкретного автора
-	// Шаги:
-	// 1. Валидировать параметры пагинации
-	// 2. Получить комментарии автора через репозиторий
-	// 3. Получить общее количество комментариев автора
-	// 4. Опционально: добавить информацию об авторе
-	// 5. Вернуть результат с общим количеством
 
 	if limit < 1 || limit > 100 {
 		return nil, 0, fmt.Errorf("limit cannot be less than 1 and greater than 100: %d", limit)
@@ -225,9 +186,7 @@ func (s *CommentService) GetByAuthor(ctx context.Context, authorID int, limit, o
 	return comments, commentsCountAuthor, nil
 }
 
-// validateCommentCreateRequest проверяет корректность данных для создания комментария
 func validateCommentCreateRequest(req *model.CommentCreateRequest) error {
-	// TODO: Реализовать валидацию content и PostID
 
 	if req.Content == "" {
 		return fmt.Errorf("content cannot be empty")
@@ -244,9 +203,7 @@ func validateCommentCreateRequest(req *model.CommentCreateRequest) error {
 	return nil
 }
 
-// validateCommentUpdateRequest проверяет корректность данных для обновления комментария
 func validateCommentUpdateRequest(req *model.CommentUpdateRequest) error {
-	// TODO: Реализовать валидацию content
 	if req.Content == "" {
 		return fmt.Errorf("content cannot be empty")
 	}

@@ -1,9 +1,12 @@
 package handler
 
 import (
+	"blog-api/internal/errors/apperrors"
+	"blog-api/internal/logger"
 	"blog-api/internal/model"
 	"blog-api/internal/service"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -19,130 +22,105 @@ func NewCommentHandler(commentService *service.CommentService) *CommentHandler {
 	}
 }
 
-// Create обрабатывает создание нового комментария
-// POST /api/comments
-// Требует аутентификации
 func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать создание комментария
-	// HINT: Последовательность действий:
 
-	// 1. Проверить метод запроса (должен быть POST)
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// 2. Получить ID пользователя из контекста
 	userID, ok := getUserIDFromContext(r.Context())
 	if !ok {
-		writeError(w, "Unauthorized", http.StatusUnauthorized)
+		HandleServiceError(w, apperrors.ErrUserNotFound)
 		return
 	}
 
 	path := r.URL.Path
 	idStr := extractPostIDFromCommentsPath(path, "/api/posts/")
-	//if !ok {
-	//	writeError(w, "No post_id", http.StatusBadRequest)
-	//}
 	postID, err := strconv.Atoi(idStr)
 	if err != nil {
-		writeError(w, "Invalid post_id", http.StatusBadRequest)
+		//writeError(w, "Invalid post_id", http.StatusBadRequest)
+		HandleServiceError(w, err)
 	}
 
-	// 3. Декодировать тело запроса
 	var req model.CommentCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
-	// 4. Создать комментарий через сервис
 	comment, err := h.commentService.Create(r.Context(), userID, postID, &req)
 	if err != nil {
 		switch err {
 		case service.ErrPostNotExists:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, err)
 		default:
-			writeError(w, "Failed to create comment", http.StatusInternalServerError)
+			HandleServiceError(w, err)
 		}
 		return
 	}
 
-	// 5. Отправить успешный ответ
+	eventLogger := logger.NewEventLogger("log.txt")
+
+	eventLogger.Start()
+
+	logText := fmt.Sprintf("User %d create comment %d", userID, comment.ID)
+
+	eventLogger.LogEvent(logText)
+	eventLogger.Stop()
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(comment)
 }
 
-// GetByID возвращает комментарий по ID
-// GET /api/comments/{id}
-// Не требует аутентификации
 func (h *CommentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать получение комментария по ID
-	// HINT: Последовательность действий:
 
-	// 1. Проверить метод запроса (должен быть GET)
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// 2. Извлечь ID из URL
-	// Примерный URL: /api/comments/123
 	idStr := extractIDFromPath(r.URL.Path, "/api/comments/")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		writeError(w, "Invalid comment ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
-	// 3. Получить комментарий через сервис
 	comment, err := h.commentService.GetByID(r.Context(), id)
 	if err != nil {
 		if err == service.ErrCommentNotFound {
-			writeError(w, "Comment not found", http.StatusNotFound)
+			HandleServiceError(w, err)
 		} else {
-			writeError(w, "Failed to get comment", http.StatusInternalServerError)
+			HandleServiceError(w, err)
 		}
 		return
 	}
 
-	// 4. Отправить ответ
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(comment)
 
 }
 
-// GetByPost возвращает комментарии к посту
-// GET /api/posts/{id}/comments?limit=20&offset=0
-// Не требует аутентификации
 func (h *CommentHandler) GetByPost(w http.ResponseWriter, r *http.Request) {
 	// TODO: Реализовать получение комментариев к посту
-	// HINT: Последовательность действий:
 
-	// 1. Проверить метод запроса (должен быть GET)
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// 2. Извлечь ID поста из URL
-	// URL вида: /api/posts/123/comments
-	// Нужно извлечь "123"
 	path := r.URL.Path
 
-	// Пример парсинга:
-	// - убрать префикс "/api/posts/"
-	// - взять часть до "/comments"
 	idStr := extractPostIDFromCommentsPath(path, "/api/posts/")
 	postID, err := strconv.Atoi(idStr)
 	if err != nil {
-		writeError(w, "Invalid post ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
-	// 3. Извлечь параметры пагинации
 	query := r.URL.Query()
 	limit, _ := strconv.Atoi(query.Get("limit"))
 	if limit <= 0 {
@@ -153,18 +131,16 @@ func (h *CommentHandler) GetByPost(w http.ResponseWriter, r *http.Request) {
 		offset = 0
 	}
 
-	// 4. Получить комментарии через сервис
 	comments, total, errGetComments := h.commentService.GetByPost(r.Context(), postID, limit, offset)
 	if errGetComments != nil {
 		if errGetComments == service.ErrPostNotExists {
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errGetComments)
 		} else {
-			writeError(w, "Failed to get comments", http.StatusInternalServerError)
+			HandleServiceError(w, errGetComments)
 		}
 		return
 	}
 
-	// 5. Создать ответ с метаданными
 	type CommentsResponse struct {
 		Comments []*model.Comment `json:"comments"`
 		Total    int              `json:"total"`
@@ -181,62 +157,50 @@ func (h *CommentHandler) GetByPost(w http.ResponseWriter, r *http.Request) {
 		PostID:   postID,
 	}
 
-	// 6. Отправить ответ
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(resp)
 }
 
-// Update обновляет комментарий
-// PUT /api/comments/{id}
-// Требует аутентификации, может обновить только автор
 func (h *CommentHandler) Update(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать обновление комментария
-	// HINT: Последовательность действий:
 
-	// 1. Проверить метод запроса (должен быть PUT)
 	if r.Method != http.MethodPut {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	// 2. Получить ID пользователя из контекста
 	userID, ok := getUserIDFromContext(r.Context())
 	if !ok {
-		writeError(w, "Unauthorized", http.StatusUnauthorized)
+		HandleServiceError(w, apperrors.ErrUserNotFound)
 		return
 	}
 
-	// 3. Извлечь ID комментария из URL
 	idStr := extractIDFromPath(r.URL.Path, "/api/comments/")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
-		writeError(w, "Invalid comment ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
-	// 4. Декодировать тело запроса
 	var req model.CommentUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
-	// 5. Обновить комментарий через сервис
 	comment, err := h.commentService.Update(r.Context(), id, userID, &req)
 	if err != nil {
 		switch err {
 		case service.ErrCommentNotFound:
-			writeError(w, "Comment not found", http.StatusNotFound)
+			HandleServiceError(w, err)
 		case service.ErrForbidden:
-			writeError(w, "You can only update your own comments", http.StatusForbidden)
+			HandleServiceError(w, err)
 		default:
-			writeError(w, "Failed to update comment", http.StatusInternalServerError)
+			HandleServiceError(w, err)
 		}
 		return
 	}
 
-	// 6. Отправить обновленный комментарий
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(comment)
@@ -248,7 +212,7 @@ func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	userID, ok := getUserIDFromContext(r.Context())
 	if !ok {
-		writeError(w, "Unauthorized", http.StatusUnauthorized)
+		HandleServiceError(w, apperrors.ErrUnauthorized)
 		return
 	}
 
@@ -263,9 +227,9 @@ func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if errDelete != nil {
 		switch errDelete {
 		case service.ErrCommentNotFound:
-			writeError(w, "Comment not found", http.StatusNotFound)
+			HandleServiceError(w, errDelete)
 		default:
-			writeError(w, "Failed to delete comment", http.StatusInternalServerError)
+			HandleServiceError(w, errDelete)
 		}
 	}
 

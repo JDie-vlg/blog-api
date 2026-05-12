@@ -1,9 +1,11 @@
 package handler
 
 import (
+	"blog-api/internal/logger"
 	"blog-api/internal/model"
 	"blog-api/internal/service"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -19,17 +21,7 @@ func NewPostHandler(postService *service.PostService) *PostHandler {
 	}
 }
 
-// Create обрабатывает создание нового поста
-// POST /api/posts
-// Требует аутентификации
 func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать создание поста
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть POST)
-	// 2. Получить userID из контекста (установлен middleware)
-	// 3. Декодировать JSON тело в PostCreateRequest
-	// 4. Создать пост через postService.Create
-	// 5. Вернуть созданный пост как JSON (201 Created)
 
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -46,7 +38,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	var PostCreateRequest model.PostCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&PostCreateRequest); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
@@ -54,28 +46,27 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if errPost != nil {
 		switch errPost {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errPost)
 		default:
-			writeError(w, "Failed to create post", http.StatusInternalServerError)
+			HandleServiceError(w, errPost)
 		}
 	}
+
+	eventLogger := logger.NewEventLogger("log.txt")
+
+	eventLogger.Start()
+
+	logText := fmt.Sprintf("User %d create post %d", userID, post.ID)
+
+	eventLogger.LogEvent(logText)
+	eventLogger.Stop()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(post)
 }
 
-// GetByID возвращает пост по ID
-// GET /api/posts/{id}
-// Не требует аутентификации
 func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать получение поста по ID
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть GET)
-	// 2. Извлечь ID из URL пути
-	// 3. Получить пост через postService.GetByID
-	// 4. Обработать ошибки (ErrPostNotFound -> 404)
-	// 5. Вернуть пост как JSON (200 OK)
 
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -84,7 +75,7 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	postIDstr := extractIDFromPath(r.URL.Path, "/api/posts/")
 	postID, err := strconv.Atoi(postIDstr)
 	if err != nil {
-		writeError(w, "Invalid post ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
@@ -92,9 +83,9 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	if errPost != nil {
 		switch errPost {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errPost)
 		default:
-			writeError(w, "Failed to get post", http.StatusInternalServerError)
+			HandleServiceError(w, errPost)
 		}
 	}
 
@@ -103,17 +94,8 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(post)
 }
 
-// GetAll возвращает список постов с пагинацией
-// GET /api/posts?limit=10&offset=0
-// Не требует аутентификации
 func (h *PostHandler) GetAll(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать получение списка постов
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть GET)
-	// 2. Извлечь параметры пагинации из query string
-	// 3. Получить посты через postService.GetAll
-	// 4. Создать ответ с метаданными пагинации
-	// 5. Вернуть список постов как JSON (200 OK)
+
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -151,10 +133,10 @@ func (h *PostHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	if errGetPosts != nil {
 		switch errGetPosts {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errGetPosts)
 			return
 		default:
-			writeError(w, "Failed to get posts", http.StatusInternalServerError)
+			HandleServiceError(w, errGetPosts)
 			return
 		}
 	}
@@ -169,19 +151,7 @@ func (h *PostHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Update обновляет пост
-// PUT /api/posts/{id}
-// Требует аутентификации, может обновить только автор
 func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать обновление поста
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть PUT)
-	// 2. Получить userID из контекста
-	// 3. Извлечь ID поста из URL
-	// 4. Декодировать JSON тело в PostUpdateRequest
-	// 5. Обновить через postService.Update
-	// 6. Обработать ошибки (404 для не найден, 403 для чужого поста)
-	// 7. Вернуть обновленный пост как JSON (200 OK)
 
 	if r.Method != http.MethodPut {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -196,13 +166,13 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	idStr := extractIDFromPath(r.URL.Path, "/api/posts/")
 	postID, err := strconv.Atoi(idStr)
 	if err != nil {
-		writeError(w, "Invalid post ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
 	var PostUpdateRequest model.PostUpdateRequest
 	if err := json.NewDecoder(r.Body).Decode(&PostUpdateRequest); err != nil {
-		writeError(w, "Invalid request body", http.StatusBadRequest)
+		HandleServiceError(w, err)
 		return
 	}
 
@@ -210,10 +180,10 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if errPost != nil {
 		switch errPost {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errPost)
 			return
 		default:
-			writeError(w, "Failed to update post", http.StatusInternalServerError)
+			HandleServiceError(w, errPost)
 			return
 		}
 	}
@@ -223,18 +193,8 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(post)
 }
 
-// Delete удаляет пост
-// DELETE /api/posts/{id}
-// Требует аутентификации, может удалить только автор
 func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать удаление поста
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть DELETE)
-	// 2. Получить userID из контекста
-	// 3. Извлечь ID поста из URL
-	// 4. Удалить через postService.Delete
-	// 5. Обработать ошибки (404 для не найден, 403 для чужого поста)
-	// 6. Вернуть 204 No Content при успехе
+
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -252,10 +212,10 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if errDelete != nil {
 		switch errDelete {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errDelete)
 			return
 		default:
-			writeError(w, "Failed to delete post", http.StatusInternalServerError)
+			HandleServiceError(w, errDelete)
 			return
 		}
 	}
@@ -266,18 +226,8 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 }
 
-// GetByAuthor возвращает посты конкретного автора
-// GET /api/posts/author/{authorID}?limit=10&offset=0
-// Не требует аутентификации
 func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
-	// TODO: Реализовать получение постов автора
-	// Шаги:
-	// 1. Проверить метод запроса (должен быть GET)
-	// 2. Извлечь ID автора из URL
-	// 3. Извлечь параметры пагинации из query string
-	// 4. Получить посты через postService.GetByAuthor
-	// 5. Создать ответ с метаданными и списком постов
-	// 6. Вернуть как JSON (200 OK)
+
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -285,7 +235,7 @@ func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
 	authorIDStr := extractIDFromPath(r.URL.Path, "/api/authors/")
 	authorID, err := strconv.Atoi(authorIDStr)
 	if err != nil {
-		writeError(w, "Invalid author ID", http.StatusBadRequest)
+		HandleServiceError(w, err)
 	}
 
 	limitStr := r.URL.Query().Get("limit")
@@ -311,10 +261,10 @@ func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
 	if errGetPosts != nil {
 		switch errGetPosts {
 		case service.ErrPostNotFound:
-			writeError(w, "Post not found", http.StatusNotFound)
+			HandleServiceError(w, errGetPosts)
 			return
 		default:
-			writeError(w, "Failed to get posts", http.StatusInternalServerError)
+			HandleServiceError(w, errGetPosts)
 			return
 		}
 	}
@@ -329,11 +279,8 @@ func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// extractIDFromPath извлекает ID из пути URL
 func extractIDFromPath(path, prefix string) string {
-	// TODO: Реализовать извлечение ID из пути
-	// Пример: path = "/api/posts/123", prefix = "/api/posts/"
-	// Должен вернуть "123"
+
 	id := strings.Split(strings.TrimPrefix(path, prefix), "/")
 
 	return id[0]
