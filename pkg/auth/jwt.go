@@ -19,8 +19,6 @@ type Claims struct {
 	Email    string `json:"email"`
 	Username string `json:"username"`
 	jwt.RegisteredClaims
-	// TODO: Добавить стандартные JWT claims
-	// Подсказка: используйте jwt.RegisteredClaims или jwt.StandardClaims
 }
 
 // JWTManager управляет созданием и валидацией JWT токенов
@@ -31,9 +29,7 @@ type JWTManager struct {
 
 // NewJWTManager создает новый экземпляр JWT менеджера
 func NewJWTManager(secretKey string, ttlHours int) *JWTManager {
-	// TODO: Инициализировать JWTManager
-	// - Преобразовать secretKey в []byte
-	// - Преобразовать ttlHours в time.Duration
+
 	key := []byte(secretKey)
 
 	expireTime := time.Duration(ttlHours) * time.Hour
@@ -46,15 +42,7 @@ func NewJWTManager(secretKey string, ttlHours int) *JWTManager {
 
 // GenerateToken создает новый JWT токен для пользователя
 func (m *JWTManager) GenerateToken(userID int, email, username string) (string, time.Time, error) {
-	// TODO: Реализовать генерацию JWT токена
-	// Шаги:
-	// 1. Создать Claims с данными пользователя
-	// 2. Установить время истечения токена (текущее время + ttl)
-	// 3. Создать токен используя алгоритм подписи (например, HS256)
-	// 4. Подписать токен секретным ключом
-	// 5. Вернуть подписанную строку токена и время истечения
-	//
-	// Подсказка: используйте библиотеку github.com/golang-jwt/jwt/v5
+
 	claims := Claims{
 		UserID:   userID,
 		Email:    email,
@@ -68,10 +56,10 @@ func (m *JWTManager) GenerateToken(userID int, email, username string) (string, 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	tokenString, err := token.SignedString(m.secretKey)
 	if err != nil {
-		return "", time.Time{}, ErrInvalidToken
+		return "", claims.ExpiresAt.Time, ErrInvalidToken
 	}
 
-	return tokenString, time.Time{}, nil
+	return tokenString, claims.ExpiresAt.Time, nil
 }
 
 // ValidateToken проверяет и парсит JWT токен

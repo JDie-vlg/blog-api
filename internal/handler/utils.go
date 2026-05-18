@@ -20,8 +20,6 @@ func WriteError(w http.ResponseWriter, message string, statusCode int) {
 	w.WriteHeader(statusCode)
 	ErrorResponse := map[string]string{"error": message}
 	json.NewEncoder(w).Encode(ErrorResponse)
-
-	http.Error(w, message, statusCode)
 }
 
 func HandleServiceError(w http.ResponseWriter, err error) {
@@ -32,18 +30,18 @@ func HandleServiceError(w http.ResponseWriter, err error) {
 		WriteError(w, e.Error(), http.StatusBadRequest)
 	default:
 		switch {
-		case errors.Is(err, apperrors.ErrUserAlreadyExists):
-			WriteError(w, e.Error(), http.StatusConflict)
-		case errors.Is(err, apperrors.ErrInvalidCredentials):
-			WriteError(w, e.Error(), http.StatusUnauthorized)
-		case errors.Is(err, apperrors.ErrPostNotFound):
-			WriteError(w, e.Error(), http.StatusNotFound)
-		case errors.Is(err, apperrors.ErrCommentNotFound):
-			WriteError(w, e.Error(), http.StatusNotFound)
-		case errors.Is(err, apperrors.ErrForbidden):
-			WriteError(w, e.Error(), http.StatusForbidden)
-		case errors.Is(err, apperrors.ErrUnauthorized):
-			WriteError(w, e.Error(), http.StatusUnauthorized)
+		case errors.As(err, &apperrors.ErrUserAlreadyExists):
+			WriteError(w, err.Error(), http.StatusConflict)
+		case errors.As(err, &apperrors.ErrInvalidCredentials):
+			WriteError(w, err.Error(), http.StatusUnauthorized)
+		case errors.As(err, &apperrors.ErrPostNotFound):
+			WriteError(w, err.Error(), http.StatusNotFound)
+		case errors.As(err, &apperrors.ErrCommentNotFound):
+			WriteError(w, err.Error(), http.StatusNotFound)
+		case errors.As(err, &apperrors.ErrForbidden):
+			WriteError(w, err.Error(), http.StatusForbidden)
+		case errors.As(err, &apperrors.ErrUnauthorized):
+			WriteError(w, err.Error(), http.StatusUnauthorized)
 		default:
 			WriteError(w, "Internal server error", http.StatusInternalServerError)
 			log.Printf("Unhandled error: %v", err)

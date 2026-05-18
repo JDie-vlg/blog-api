@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+var EventLoggers = NewEventLogger("log.txt")
+
 type EventLogger struct {
 	filePath       string
 	eventsChan     chan string
@@ -34,7 +36,7 @@ func (el *EventLogger) LogEvent(event string) {
 		fmt.Printf("Event %s has been closed.\n", event)
 		return
 	default:
-		log.Println("[WARNING]: Event channel is full, event dropped: %s at %v", event, time.Now())
+		log.Printf("[WARNING]: Event channel is full, event dropped: %s at %v", event, time.Now())
 	}
 }
 
@@ -49,7 +51,7 @@ func (el *EventLogger) worker() {
 
 	file, err := os.OpenFile(el.filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
-		log.Println("[WARNING]: Error opening file: %v", err)
+		log.Printf("[WARNING]: Error opening file: %v", err)
 		return
 	}
 	defer file.Close()
@@ -65,7 +67,7 @@ func (el *EventLogger) worker() {
 			logLine := fmt.Sprintf("[%s] %s\n", timestamp, event)
 
 			if _, err := file.WriteString(logLine); err != nil {
-				log.Println("[WARNING]: Error writing to file: %v", err)
+				log.Printf("[WARNING]: Error writing to file: %v", err)
 			} else {
 				fmt.Printf("[INFO]: Event logged successfully wrote to log: %s\n", logLine)
 				select {
@@ -82,7 +84,7 @@ func (el *EventLogger) worker() {
 				timestamp := time.Now().Format("2006-01-02 15:04:05")
 				logLine := fmt.Sprintf("[%s] %s\n", timestamp, event)
 				if _, err := file.WriteString(logLine); err != nil {
-					log.Println("[WARNING]: Error writing to file: %v", err)
+					log.Printf("[WARNING]: Error writing to file: %v", err)
 				} else {
 					fmt.Printf("[INFO]: Wrote remaining event: %s\n", logLine)
 				}

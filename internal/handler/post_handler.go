@@ -15,6 +15,8 @@ type PostHandler struct {
 	postService *service.PostService
 }
 
+//var eventLogger = logger.NewEventLogger("log.txt")
+
 func NewPostHandler(postService *service.PostService) *PostHandler {
 	return &PostHandler{
 		postService: postService,
@@ -47,19 +49,15 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 		switch errPost {
 		case service.ErrPostNotFound:
 			HandleServiceError(w, errPost)
+			return
 		default:
 			HandleServiceError(w, errPost)
+			return
 		}
 	}
 
-	eventLogger := logger.NewEventLogger("log.txt")
-
-	eventLogger.Start()
-
 	logText := fmt.Sprintf("User %d create post %d", userID, post.ID)
-
-	eventLogger.LogEvent(logText)
-	eventLogger.Stop()
+	logger.EventLoggers.LogEvent(logText)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -84,8 +82,10 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 		switch errPost {
 		case service.ErrPostNotFound:
 			HandleServiceError(w, errPost)
+			return
 		default:
 			HandleServiceError(w, errPost)
+			return
 		}
 	}
 

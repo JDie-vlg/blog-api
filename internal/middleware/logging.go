@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"runtime/debug"
 	"strings"
@@ -140,7 +141,11 @@ func getClientIP(r *http.Request) string {
 		return xRealIP
 	}
 
-	ip, _, _ := strings.Cut(r.RemoteAddr, ":")
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+
 	return ip
 }
 

@@ -89,24 +89,6 @@ func Migrate(db *sql.DB) error {
 		}
 	}
 
-	//queriesFK := []string{
-	//	`ALTER TABLE posts
-	//	ADD CONSTRAINT fk_post_author
-	//	FOREIGN KEY (author_id)
-	//	REFERENCES users(id)
-	//	ON DELETE CASCADE;`,
-	//	`ALTER TABLE comments
-	//	ADD CONSTRAINT fk_comment_post
-	//	FOREIGN KEY (post_id)
-	//	REFERENCES posts(id)
-	//	ON DELETE CASCADE;`,
-	//	`ALTER TABLE comments
-	//	ADD CONSTRAINT fk_comment_author
-	//	FOREIGN KEY (author_id)
-	//	REFERENCES users(id)
-	//	ON DELETE CASCADE;`,
-	//}
-
 	queriesFK := []string{
 		`DO $$
 		BEGIN
@@ -206,5 +188,3 @@ func TestConnection(db *sql.DB) error {
 
 	return nil
 }
-
-var db *sql.DB

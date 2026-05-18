@@ -10,9 +10,9 @@ import (
 )
 
 var (
-	ErrPostNotFound = errors.New("post not found")
-	ErrUnauthorized = errors.New("unauthorized")
-	ErrForbidden    = errors.New("forbidden")
+	ErrPostNotFound = errors.New("Post not found")
+	ErrUnauthorized = errors.New("Unauthorized")
+	ErrForbidden    = errors.New("Forbidden")
 )
 
 type PostService struct {

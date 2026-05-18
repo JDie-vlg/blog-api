@@ -39,8 +39,8 @@ func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	idStr := extractPostIDFromCommentsPath(path, "/api/posts/")
 	postID, err := strconv.Atoi(idStr)
 	if err != nil {
-		//writeError(w, "Invalid post_id", http.StatusBadRequest)
 		HandleServiceError(w, err)
+		return
 	}
 
 	var req model.CommentCreateRequest
@@ -52,22 +52,18 @@ func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	comment, err := h.commentService.Create(r.Context(), userID, postID, &req)
 	if err != nil {
 		switch err {
-		case service.ErrPostNotExists:
+		case service.ErrPostNotFound:
 			HandleServiceError(w, err)
+			return
 		default:
 			HandleServiceError(w, err)
+			return
 		}
-		return
 	}
 
-	eventLogger := logger.NewEventLogger("log.txt")
-
-	eventLogger.Start()
-
 	logText := fmt.Sprintf("User %d create comment %d", userID, comment.ID)
+	logger.EventLoggers.LogEvent(logText)
 
-	eventLogger.LogEvent(logText)
-	eventLogger.Stop()
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -92,10 +88,11 @@ func (h *CommentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		if err == service.ErrCommentNotFound {
 			HandleServiceError(w, err)
+			return
 		} else {
 			HandleServiceError(w, err)
+			return
 		}
-		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -133,12 +130,13 @@ func (h *CommentHandler) GetByPost(w http.ResponseWriter, r *http.Request) {
 
 	comments, total, errGetComments := h.commentService.GetByPost(r.Context(), postID, limit, offset)
 	if errGetComments != nil {
-		if errGetComments == service.ErrPostNotExists {
+		if errGetComments == service.ErrPostNotFound {
 			HandleServiceError(w, errGetComments)
+			return
 		} else {
 			HandleServiceError(w, errGetComments)
+			return
 		}
-		return
 	}
 
 	type CommentsResponse struct {
@@ -193,12 +191,14 @@ func (h *CommentHandler) Update(w http.ResponseWriter, r *http.Request) {
 		switch err {
 		case service.ErrCommentNotFound:
 			HandleServiceError(w, err)
+			return
 		case service.ErrForbidden:
 			HandleServiceError(w, err)
+			return
 		default:
 			HandleServiceError(w, err)
+			return
 		}
-		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -228,8 +228,10 @@ func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		switch errDelete {
 		case service.ErrCommentNotFound:
 			HandleServiceError(w, errDelete)
+			return
 		default:
 			HandleServiceError(w, errDelete)
+			return
 		}
 	}
 

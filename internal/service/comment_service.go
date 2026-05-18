@@ -10,8 +10,7 @@ import (
 )
 
 var (
-	ErrCommentNotFound = errors.New("comment not found")
-	ErrPostNotExists   = errors.New("post does not exist")
+	ErrCommentNotFound = errors.New("Comment not found")
 )
 
 type CommentService struct {
@@ -44,7 +43,7 @@ func (s *CommentService) Create(ctx context.Context, userID, postID int, req *mo
 		return nil, fmt.Errorf("post exists: %w", errExistsPost)
 	}
 	if !existsPost {
-		return nil, ErrPostNotExists
+		return nil, ErrPostNotFound
 	}
 
 	comment := &model.Comment{
@@ -89,7 +88,7 @@ func (s *CommentService) GetByPost(ctx context.Context, postID int, limit, offse
 		return nil, 0, fmt.Errorf("post exists: %w", errExistsPost)
 	}
 	if !existsPost {
-		return nil, 0, ErrPostNotExists
+		return nil, 0, ErrPostNotFound
 	}
 
 	comments, errComment := s.commentRepo.GetByPostID(ctx, postID, limit, offset)

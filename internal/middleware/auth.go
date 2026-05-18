@@ -101,7 +101,6 @@ func extractToken(r *http.Request) (string, error) {
 
 func GetUserIDFromContext(ctx context.Context) (int, bool) {
 	userID, ok := ctx.Value(UserIDKey).(int)
-	log.Printf("UserID %d\n", userID)
 	return userID, ok
 }
 

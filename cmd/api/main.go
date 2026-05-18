@@ -2,6 +2,7 @@ package main
 
 import (
 	"blog-api/internal/handler"
+	logger "blog-api/internal/logger"
 	"blog-api/internal/middleware"
 	"blog-api/internal/repository"
 	"blog-api/internal/service"
@@ -17,6 +18,9 @@ import (
 )
 
 func main() {
+
+	logger.EventLoggers.Start()
+	defer logger.EventLoggers.Stop()
 
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found, using environment variables")

@@ -11,9 +11,9 @@ import (
 )
 
 var (
-	ErrUserAlreadyExists  = errors.New("user already exists")
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrUserNotFound       = errors.New("user not found")
+	ErrUserAlreadyExists  = errors.New("User already exists")
+	ErrInvalidCredentials = errors.New("Invalid credentials")
+	ErrUserNotFound       = errors.New("User not found")
 )
 
 type UserService struct {
