@@ -91,15 +91,13 @@ func (m *LoggingMiddleware) RequestID(next http.HandlerFunc) http.HandlerFunc {
 		ctx := context.WithValue(r.Context(), "requestID", requestID)
 		w.Header().Set("X-Request-Id", requestID)
 		m.logger.Printf(
-			"%s\t%s\t%s\t%s\t%s",
+			"%s\t%s\t%s\t%s",
 			r.Method,
 			r.URL.Path,
 			requestID,
 			getClientIP(r))
 
 		next.ServeHTTP(w, r.WithContext(ctx))
-
-		next(w, r)
 	}
 }
 

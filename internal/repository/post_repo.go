@@ -1,16 +1,13 @@
 package repository
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"time"
-)
-
-var (
-	ErrPostNotFound = errors.New("post not found")
 )
 
 // PostRepo представляет репозиторий для работы с постами
@@ -52,7 +49,7 @@ func (r *PostRepo) Create(ctx context.Context, post *model.Post) error {
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return fmt.Errorf("Insertion successful. No rows returned: %w", ErrPostNotFound)
+			return fmt.Errorf("Insertion successful. No rows returned: %w", apperrors.ErrPostNotFound)
 		default:
 			return fmt.Errorf("Failed create post: %w", err)
 		}
@@ -83,7 +80,7 @@ func (r *PostRepo) GetByID(ctx context.Context, id int) (*model.Post, error) {
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return nil, ErrPostNotFound
+			return nil, apperrors.ErrPostNotFound
 		default:
 			return nil, fmt.Errorf("Failed get post: %w", err)
 		}
@@ -186,7 +183,7 @@ func (r *PostRepo) Update(ctx context.Context, post *model.Post) error {
 	}
 
 	if rowsAffected == 0 {
-		return ErrPostNotFound
+		return apperrors.ErrPostNotFound
 	}
 
 	return nil
@@ -210,7 +207,7 @@ func (r *PostRepo) Delete(ctx context.Context, id int) error {
 		return fmt.Errorf("Failed get rows affected: %w", errRows)
 	}
 	if rowsAffected == 0 {
-		return ErrPostNotFound
+		return apperrors.ErrPostNotFound
 	}
 
 	// TODO: Выполнить запрос и проверить результат

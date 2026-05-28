@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"context"
 	"database/sql"
@@ -53,7 +54,7 @@ func (r *UserRepo) Create(ctx context.Context, user *model.User) error {
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return fmt.Errorf("Insertion successful. No rows returned: %w", ErrUserNotFound)
+			return fmt.Errorf("Insertion successful. No rows returned: %w", apperrors.ErrUserNotFound)
 		default:
 			return fmt.Errorf("Failed create user: %w", err)
 		}
@@ -88,7 +89,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id int) (*model.User, error) {
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return nil, ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		default:
 			return nil, fmt.Errorf("Failed get user: %w", err)
 		}
@@ -115,7 +116,7 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*model.User, e
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return nil, ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		default:
 			return nil, fmt.Errorf("Failed get user: %w", err)
 		}
@@ -141,7 +142,7 @@ func (r *UserRepo) GetByUsername(ctx context.Context, username string) (*model.U
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return nil, ErrUserNotFound
+			return nil, apperrors.ErrUserNotFound
 		default:
 			return nil, fmt.Errorf("Failed get user: %w", err)
 		}
@@ -206,7 +207,7 @@ func (r *UserRepo) Update(ctx context.Context, user *model.User) error {
 	}
 
 	if rowsAffected == 0 {
-		return ErrUserNotFound
+		return apperrors.ErrUserNotFound
 	}
 
 	return nil
@@ -230,7 +231,7 @@ func (r *UserRepo) Delete(ctx context.Context, id int) error {
 		return fmt.Errorf("Failed get rows addected: %w", errRows)
 	}
 	if rowsAffected == 0 {
-		return ErrUserNotFound
+		return apperrors.ErrUserNotFound
 	}
 
 	return nil

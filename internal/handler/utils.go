@@ -4,10 +4,7 @@ import (
 	"blog-api/internal/errors/apperrors"
 	"encoding/json"
 	"errors"
-	"log"
 	"net/http"
-
-	"github.com/go-playground/validator/v10"
 )
 
 type ErrorResponce struct {
@@ -24,27 +21,56 @@ func WriteError(w http.ResponseWriter, message string, statusCode int) {
 
 func HandleServiceError(w http.ResponseWriter, err error) {
 
-	var e validator.ValidationErrors
 	switch {
-	case errors.As(err, &e):
-		WriteError(w, e.Error(), http.StatusBadRequest)
+
+	case errors.Is(err, apperrors.ErrPostNotFound):
+		WriteError(w, err.Error(), http.StatusNotFound)
+	case errors.Is(err, apperrors.ErrUnauthorized):
+		WriteError(w, err.Error(), http.StatusUnauthorized)
+	case errors.Is(err, apperrors.ErrUserAlreadyExists):
+		WriteError(w, err.Error(), http.StatusConflict)
+	case errors.Is(err, apperrors.ErrCommentNotFound):
+		WriteError(w, err.Error(), http.StatusNotFound)
+	case errors.Is(err, apperrors.ErrForbidden):
+		WriteError(w, err.Error(), http.StatusForbidden)
+	case errors.Is(err, apperrors.ErrInvalidCredentials):
+		WriteError(w, err.Error(), http.StatusBadRequest)
 	default:
-		switch {
-		case errors.As(err, &apperrors.ErrUserAlreadyExists):
-			WriteError(w, err.Error(), http.StatusConflict)
-		case errors.As(err, &apperrors.ErrInvalidCredentials):
-			WriteError(w, err.Error(), http.StatusUnauthorized)
-		case errors.As(err, &apperrors.ErrPostNotFound):
-			WriteError(w, err.Error(), http.StatusNotFound)
-		case errors.As(err, &apperrors.ErrCommentNotFound):
-			WriteError(w, err.Error(), http.StatusNotFound)
-		case errors.As(err, &apperrors.ErrForbidden):
-			WriteError(w, err.Error(), http.StatusForbidden)
-		case errors.As(err, &apperrors.ErrUnauthorized):
-			WriteError(w, err.Error(), http.StatusUnauthorized)
-		default:
-			WriteError(w, "Internal server error", http.StatusInternalServerError)
-			log.Printf("Unhandled error: %v", err)
-		}
+		WriteError(w, err.Error(), http.StatusInternalServerError)
 	}
 }
+
+//func HandleServiceError(w http.ResponseWriter, err error) {
+//
+//	var e validator.ValidationErrors
+//	switch {
+//	case errors.As(err, &e):
+//		WriteError(w, e.Error(), http.StatusBadRequest)
+//		return
+//	default:
+//		switch {
+//		case errors.Is(err, apperrors.ErrUserAlreadyExists):
+//			WriteError(w, err.Error(), http.StatusConflict)
+//			return
+//		case errors.Is(err, apperrors.ErrInvalidCredentials):
+//			WriteError(w, err.Error(), http.StatusUnauthorized)
+//			return
+//		case errors.Is(err, apperrors.ErrPostNotFound):
+//			WriteError(w, err.Error(), http.StatusNotFound)
+//			return
+//		case errors.Is(err, apperrors.ErrCommentNotFound):
+//			WriteError(w, err.Error(), http.StatusNotFound)
+//			return
+//		case errors.Is(err, apperrors.ErrForbidden):
+//			WriteError(w, err.Error(), http.StatusForbidden)
+//			return
+//		case errors.Is(err, apperrors.ErrUnauthorized):
+//			WriteError(w, err.Error(), http.StatusUnauthorized)
+//			return
+//		default:
+//			WriteError(w, "Internal server error", http.StatusInternalServerError)
+//			log.Printf("Unhandled error: %v", err)
+//			return
+//		}
+//	}
+//}

@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/middleware"
 	"blog-api/internal/model"
 	"blog-api/internal/service"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 )
 
@@ -35,7 +37,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	tokenResponse, errTokenResponse := h.userService.Register(r.Context(), &UserCreateRequest)
 	if errTokenResponse != nil {
 		switch errTokenResponse {
-		case service.ErrUserAlreadyExists:
+		case apperrors.ErrUserAlreadyExists:
 			HandleServiceError(w, errTokenResponse)
 			return
 		default:
@@ -65,11 +67,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	tokenResponse, errTokenResponse := h.userService.Login(r.Context(), &UserLoginRequest)
 
 	if errTokenResponse != nil {
-		switch errTokenResponse {
-		case service.ErrUserNotFound:
+		switch {
+		case errors.Is(errTokenResponse, apperrors.ErrUserNotFound):
 			HandleServiceError(w, errTokenResponse)
 			return
-		case service.ErrInvalidCredentials:
+		case errors.Is(errTokenResponse, apperrors.ErrInvalidCredentials):
 			HandleServiceError(w, errTokenResponse)
 			return
 		default:
@@ -87,21 +89,24 @@ func (h *AuthHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	id, ok := getUserIDFromContext(r.Context())
 	if !ok {
-		HandleServiceError(w, service.ErrUserNotFound)
+		HandleServiceError(w, apperrors.ErrUserNotFound)
+		return
 	}
 
 	user, errUser := h.userService.GetByID(r.Context(), id)
 	if errUser != nil {
 		switch errUser {
-		case service.ErrUserNotFound:
+		case apperrors.ErrUserNotFound:
 			HandleServiceError(w, errUser)
 			return
 		default:
 			HandleServiceError(w, errUser)
+			return
 		}
 	}
 
@@ -117,8 +122,6 @@ func writeError(w http.ResponseWriter, message string, statusCode int) {
 	w.WriteHeader(statusCode)
 	ErrorResponse := map[string]string{"error": message}
 	json.NewEncoder(w).Encode(ErrorResponse)
-
-	http.Error(w, message, statusCode)
 }
 
 func respondWithJSON(w http.ResponseWriter, code int, data interface{}) {

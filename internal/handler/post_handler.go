@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/logger"
 	"blog-api/internal/model"
 	"blog-api/internal/service"
@@ -47,7 +48,7 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	post, errPost := h.postService.Create(r.Context(), userID, &PostCreateRequest)
 	if errPost != nil {
 		switch errPost {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, errPost)
 			return
 		default:
@@ -68,6 +69,7 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	postIDstr := extractIDFromPath(r.URL.Path, "/api/posts/")
@@ -79,14 +81,16 @@ func (h *PostHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	post, errPost := h.postService.GetByID(r.Context(), postID)
 	if errPost != nil {
-		switch errPost {
-		case service.ErrPostNotFound:
-			HandleServiceError(w, errPost)
-			return
-		default:
-			HandleServiceError(w, errPost)
-			return
-		}
+		HandleServiceError(w, errPost)
+		return
+		//switch errPost {
+		//case service.ErrPostNotFound:
+		//	HandleServiceError(w, errPost)
+		//	return
+		//	default:
+		//		HandleServiceError(w, errPost)
+		//		return
+		//}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -98,6 +102,7 @@ func (h *PostHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	limitStr := r.URL.Query().Get("limit")
@@ -132,7 +137,7 @@ func (h *PostHandler) GetAll(w http.ResponseWriter, r *http.Request) {
 
 	if errGetPosts != nil {
 		switch errGetPosts {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, errGetPosts)
 			return
 		default:
@@ -155,6 +160,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodPut {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	userID, ok := getUserIDFromContext(r.Context())
@@ -179,7 +185,7 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	post, errPost := h.postService.Update(r.Context(), postID, userID, &PostUpdateRequest)
 	if errPost != nil {
 		switch errPost {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, errPost)
 			return
 		default:
@@ -197,11 +203,13 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	userID, ok := getUserIDFromContext(r.Context())
 	if !ok {
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
 	}
 	postIDStr := extractIDFromPath(r.URL.Path, "/api/posts/")
 	postID, err := strconv.Atoi(postIDStr)
@@ -211,7 +219,7 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	errDelete := h.postService.Delete(r.Context(), postID, userID)
 	if errDelete != nil {
 		switch errDelete {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, errDelete)
 			return
 		default:
@@ -230,12 +238,14 @@ func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
 
 	if r.Method != http.MethodGet {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 
 	authorIDStr := extractIDFromPath(r.URL.Path, "/api/authors/")
 	authorID, err := strconv.Atoi(authorIDStr)
 	if err != nil {
 		HandleServiceError(w, err)
+		return
 	}
 
 	limitStr := r.URL.Query().Get("limit")
@@ -260,7 +270,7 @@ func (h *PostHandler) GetByAuthor(w http.ResponseWriter, r *http.Request) {
 	posts, countPosts, errGetPosts := h.postService.GetByAuthor(r.Context(), authorID, limit, offset)
 	if errGetPosts != nil {
 		switch errGetPosts {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, errGetPosts)
 			return
 		default:

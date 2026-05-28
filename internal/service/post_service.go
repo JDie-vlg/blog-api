@@ -1,19 +1,19 @@
 package service
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"blog-api/internal/repository"
 	"context"
-	"errors"
 	"fmt"
 	"time"
 )
 
-var (
-	ErrPostNotFound = errors.New("Post not found")
-	ErrUnauthorized = errors.New("Unauthorized")
-	ErrForbidden    = errors.New("Forbidden")
-)
+//var (
+//	ErrPostNotFound = errors.New("Post not found")
+//	ErrUnauthorized = errors.New("Unauthorized")
+//	ErrForbidden    = errors.New("Forbidden")
+//)
 
 type PostService struct {
 	postRepo repository.PostRepository
@@ -65,7 +65,7 @@ func (s *PostService) GetByID(ctx context.Context, id int) (*model.Post, error) 
 
 	post, err := s.postRepo.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("error getting post: %s", err)
+		return nil, err
 	}
 
 	return post, nil
@@ -85,7 +85,7 @@ func (s *PostService) GetAll(ctx context.Context, limit, offset int) ([]*model.P
 	}
 
 	if offset < 0 {
-		return nil, 0, ErrCommentNotFound
+		return nil, 0, apperrors.ErrCommentNotFound
 	}
 
 	posts, err := s.postRepo.GetAll(ctx, limit, offset)
@@ -113,11 +113,11 @@ func (s *PostService) Update(ctx context.Context, id int, userID int, req *model
 
 	post, err := s.postRepo.GetByID(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("error getting post: %s", err)
+		return nil, err
 	}
 
 	if userID != post.AuthorID {
-		return nil, ErrUnauthorized
+		return nil, apperrors.ErrUnauthorized
 	}
 
 	if errValid := validatePostUpdateRequest(req); errValid != nil {
@@ -145,19 +145,19 @@ func (s *PostService) Delete(ctx context.Context, id int, userID int) error {
 
 	existsPost, errExists := s.postRepo.Exists(ctx, id)
 	if errExists != nil {
-		return fmt.Errorf("error getting post: %s", errExists)
+		return errExists
 	}
 	if !existsPost {
-		return ErrPostNotFound
+		return apperrors.ErrPostNotFound
 	}
 
 	post, err := s.postRepo.GetByID(ctx, id)
 	if err != nil {
-		return fmt.Errorf("error getting post: %s", err)
+		return err
 	}
 
 	if userID != post.AuthorID {
-		return ErrUnauthorized
+		return apperrors.ErrUnauthorized
 	}
 
 	errDelete := s.postRepo.Delete(ctx, id)
@@ -182,7 +182,7 @@ func (s *PostService) GetByAuthor(ctx context.Context, authorID int, limit, offs
 	}
 
 	if offset < 0 {
-		return nil, 0, ErrCommentNotFound
+		return nil, 0, apperrors.ErrCommentNotFound
 	}
 
 	posts, err := s.postRepo.GetByAuthorID(ctx, authorID, limit, offset)

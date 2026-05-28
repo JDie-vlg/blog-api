@@ -1,17 +1,16 @@
 package service
 
 import (
-	"blog-api/internal/logger"
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"blog-api/internal/repository"
 	"context"
-	"errors"
 	"fmt"
 )
 
-var (
-	ErrCommentNotFound = errors.New("Comment not found")
-)
+//var (
+//	ErrCommentNotFound = errors.New("Comment not found")
+//)
 
 type CommentService struct {
 	commentRepo repository.CommentRepository
@@ -43,7 +42,7 @@ func (s *CommentService) Create(ctx context.Context, userID, postID int, req *mo
 		return nil, fmt.Errorf("post exists: %w", errExistsPost)
 	}
 	if !existsPost {
-		return nil, ErrPostNotFound
+		return nil, apperrors.ErrPostNotFound
 	}
 
 	comment := &model.Comment{
@@ -52,8 +51,8 @@ func (s *CommentService) Create(ctx context.Context, userID, postID int, req *mo
 		AuthorID: userID,
 	}
 
-	EventLog := logger.NewEventLogger("log.txt")
-	EventLog.LogEvent(comment.Content)
+	//EventLog := logger.NewEventLogger("log.txt")
+	//EventLog.LogEvent(comment.Content)
 
 	errCreate := s.commentRepo.Create(ctx, comment)
 	if errCreate != nil {
@@ -67,7 +66,7 @@ func (s *CommentService) GetByID(ctx context.Context, id int) (*model.Comment, e
 
 	comment, err := s.commentRepo.GetByID(ctx, id)
 	if err != nil {
-		return nil, ErrCommentNotFound
+		return nil, apperrors.ErrCommentNotFound
 	}
 
 	return comment, nil
@@ -80,7 +79,7 @@ func (s *CommentService) GetByPost(ctx context.Context, postID int, limit, offse
 	}
 
 	if offset < 0 {
-		return nil, 0, ErrCommentNotFound
+		return nil, 0, apperrors.ErrCommentNotFound
 	}
 
 	existsPost, errExistsPost := s.postRepo.Exists(ctx, postID)
@@ -88,7 +87,7 @@ func (s *CommentService) GetByPost(ctx context.Context, postID int, limit, offse
 		return nil, 0, fmt.Errorf("post exists: %w", errExistsPost)
 	}
 	if !existsPost {
-		return nil, 0, ErrPostNotFound
+		return nil, 0, apperrors.ErrPostNotFound
 	}
 
 	comments, errComment := s.commentRepo.GetByPostID(ctx, postID, limit, offset)
@@ -114,7 +113,7 @@ func (s *CommentService) Update(ctx context.Context, id int, userID int, req *mo
 		return nil, fmt.Errorf("comment service error: %w", errExists)
 	}
 	if !existsComment {
-		return nil, ErrCommentNotFound
+		return nil, apperrors.ErrCommentNotFound
 	}
 
 	comment, errComment := s.commentRepo.GetByID(ctx, id)
@@ -123,7 +122,7 @@ func (s *CommentService) Update(ctx context.Context, id int, userID int, req *mo
 	}
 
 	if userID != comment.AuthorID {
-		return nil, ErrUnauthorized
+		return nil, apperrors.ErrUnauthorized
 	}
 
 	comment.Content = req.Content
@@ -139,10 +138,10 @@ func (s *CommentService) Delete(ctx context.Context, id int, userID int) error {
 
 	commentExists, errExists := s.commentRepo.Exists(ctx, id)
 	if errExists != nil {
-		return ErrCommentNotFound
+		return apperrors.ErrCommentNotFound
 	}
 	if !commentExists {
-		return ErrCommentNotFound
+		return apperrors.ErrCommentNotFound
 	}
 
 	comment, errComment := s.commentRepo.GetByID(ctx, id)
@@ -151,7 +150,7 @@ func (s *CommentService) Delete(ctx context.Context, id int, userID int) error {
 	}
 
 	if userID != comment.AuthorID {
-		return ErrUnauthorized
+		return apperrors.ErrUnauthorized
 	}
 
 	errDelete := s.commentRepo.Delete(ctx, id)
@@ -169,7 +168,7 @@ func (s *CommentService) GetByAuthor(ctx context.Context, authorID int, limit, o
 	}
 
 	if offset < 0 {
-		return nil, 0, ErrCommentNotFound
+		return nil, 0, apperrors.ErrCommentNotFound
 	}
 
 	comments, errComments := s.commentRepo.GetByAuthorID(ctx, authorID, limit, offset)

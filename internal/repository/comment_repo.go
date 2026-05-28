@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"context"
 	"database/sql"
@@ -54,7 +55,7 @@ func (r *CommentRepo) Create(ctx context.Context, comment *model.Comment) error 
 	if err != nil {
 		switch {
 		case errors.Is(err, sql.ErrNoRows):
-			return fmt.Errorf("Insertion successful. No rows returned: %w", ErrCommentNotFound)
+			return fmt.Errorf("Insertion successful. No rows returned: %w", apperrors.ErrCommentNotFound)
 		default:
 			return fmt.Errorf("Failed create comment: %w", err)
 		}
@@ -86,7 +87,7 @@ func (r *CommentRepo) GetByID(ctx context.Context, id int) (*model.Comment, erro
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrCommentNotFound
+			return nil, apperrors.ErrCommentNotFound
 		}
 		return nil, fmt.Errorf("failed to get comment: %w", err)
 	}
@@ -160,7 +161,7 @@ func (r *CommentRepo) GetCountByPostID(ctx context.Context, postID int) (int, er
 	err := r.db.QueryRowContext(ctx, query, postID).Scan(&count)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return 0, ErrCommentNotFound
+			return 0, apperrors.ErrCommentNotFound
 		}
 	}
 
@@ -196,7 +197,7 @@ func (r *CommentRepo) Update(ctx context.Context, comment *model.Comment) error 
 	}
 
 	if rowAffected == 0 {
-		return ErrCommentNotFound
+		return apperrors.ErrCommentNotFound
 	}
 
 	return nil
@@ -220,7 +221,7 @@ func (r *CommentRepo) Delete(ctx context.Context, id int) error {
 	}
 
 	if rowAffected == 0 {
-		return ErrCommentNotFound
+		return apperrors.ErrCommentNotFound
 	}
 
 	// TODO: Выполнить запрос
@@ -278,7 +279,7 @@ func (r *CommentRepo) GetCountByAuthorID(ctx context.Context, authorID int) (int
 	err := r.db.QueryRowContext(ctx, query, authorID).Scan(&count)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return 0, ErrCommentNotFound
+			return 0, apperrors.ErrCommentNotFound
 		}
 	}
 

@@ -52,7 +52,7 @@ func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
 	comment, err := h.commentService.Create(r.Context(), userID, postID, &req)
 	if err != nil {
 		switch err {
-		case service.ErrPostNotFound:
+		case apperrors.ErrPostNotFound:
 			HandleServiceError(w, err)
 			return
 		default:
@@ -63,7 +63,6 @@ func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 	logText := fmt.Sprintf("User %d create comment %d", userID, comment.ID)
 	logger.EventLoggers.LogEvent(logText)
-
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
@@ -86,7 +85,7 @@ func (h *CommentHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 
 	comment, err := h.commentService.GetByID(r.Context(), id)
 	if err != nil {
-		if err == service.ErrCommentNotFound {
+		if err == apperrors.ErrCommentNotFound {
 			HandleServiceError(w, err)
 			return
 		} else {
@@ -130,7 +129,7 @@ func (h *CommentHandler) GetByPost(w http.ResponseWriter, r *http.Request) {
 
 	comments, total, errGetComments := h.commentService.GetByPost(r.Context(), postID, limit, offset)
 	if errGetComments != nil {
-		if errGetComments == service.ErrPostNotFound {
+		if errGetComments == apperrors.ErrPostNotFound {
 			HandleServiceError(w, errGetComments)
 			return
 		} else {
@@ -189,10 +188,10 @@ func (h *CommentHandler) Update(w http.ResponseWriter, r *http.Request) {
 	comment, err := h.commentService.Update(r.Context(), id, userID, &req)
 	if err != nil {
 		switch err {
-		case service.ErrCommentNotFound:
+		case apperrors.ErrCommentNotFound:
 			HandleServiceError(w, err)
 			return
-		case service.ErrForbidden:
+		case apperrors.ErrForbidden:
 			HandleServiceError(w, err)
 			return
 		default:
@@ -209,6 +208,7 @@ func (h *CommentHandler) Update(w http.ResponseWriter, r *http.Request) {
 func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
 	}
 	userID, ok := getUserIDFromContext(r.Context())
 	if !ok {
@@ -226,7 +226,7 @@ func (h *CommentHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	errDelete := h.commentService.Delete(r.Context(), id, userID)
 	if errDelete != nil {
 		switch errDelete {
-		case service.ErrCommentNotFound:
+		case apperrors.ErrCommentNotFound:
 			HandleServiceError(w, errDelete)
 			return
 		default:

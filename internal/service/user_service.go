@@ -1,6 +1,7 @@
 package service
 
 import (
+	"blog-api/internal/errors/apperrors"
 	"blog-api/internal/model"
 	"blog-api/internal/repository"
 	"blog-api/pkg/auth"
@@ -31,7 +32,7 @@ func NewUserService(userRepo repository.UserRepository, jwtManager *auth.JWTMana
 func (s *UserService) Register(ctx context.Context, req *model.UserCreateRequest) (*model.TokenResponse, error) {
 
 	if err := validateUserCreateRequest(req); err != nil {
-		return nil, fmt.Errorf("validate error: %w", err)
+		return nil, apperrors.ErrInvalidCredentials
 	}
 
 	existEmail, errEmail := s.userRepo.ExistsByEmail(ctx, req.Email)
@@ -39,7 +40,7 @@ func (s *UserService) Register(ctx context.Context, req *model.UserCreateRequest
 		return nil, fmt.Errorf("email exists error: %w", errEmail)
 	}
 	if existEmail {
-		return nil, ErrUserAlreadyExists
+		return nil, apperrors.ErrUserAlreadyExists
 	}
 
 	existUsername, errUsername := s.userRepo.ExistsByUsername(ctx, req.Username)
@@ -47,7 +48,7 @@ func (s *UserService) Register(ctx context.Context, req *model.UserCreateRequest
 		return nil, fmt.Errorf("username exists error: %w", errUsername)
 	}
 	if existUsername {
-		return nil, ErrUserAlreadyExists
+		return nil, apperrors.ErrUserAlreadyExists
 	}
 
 	hashPassword, errHashPassword := auth.HashPassword(req.Password)
@@ -83,7 +84,7 @@ func (s *UserService) Register(ctx context.Context, req *model.UserCreateRequest
 func (s *UserService) Login(ctx context.Context, req *model.UserLoginRequest) (*model.TokenResponse, error) {
 
 	if err := validateUserLoginRequest(req); err != nil {
-		return nil, fmt.Errorf("validate error: %w", err)
+		return nil, apperrors.ErrInvalidCredentials
 	}
 
 	existEmail, errEmail := s.userRepo.ExistsByEmail(ctx, req.Email)
@@ -91,16 +92,16 @@ func (s *UserService) Login(ctx context.Context, req *model.UserLoginRequest) (*
 		return nil, fmt.Errorf("email exists error: %w", errEmail)
 	}
 	if !existEmail {
-		return nil, ErrInvalidCredentials
+		return nil, apperrors.ErrInvalidCredentials
 	}
 
 	user, errUser := s.userRepo.GetByEmail(ctx, req.Email)
 	if errUser != nil {
-		return nil, fmt.Errorf("user not found: %w", ErrUserNotFound)
+		return nil, apperrors.ErrUserNotFound
 	}
 
 	if !auth.CheckPassword(req.Password, user.Password) {
-		return nil, ErrInvalidCredentials
+		return nil, apperrors.ErrUnauthorized
 	}
 
 	jwtToken, expireTime, errToken := s.jwtManager.GenerateToken(user.ID, user.Email, user.Username)
